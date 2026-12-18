@@ -1,0 +1,5 @@
+services:
+  front-skills-exchange:
+    build: .
+    ports:
+      - "5122:80"

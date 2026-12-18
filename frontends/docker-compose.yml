@@ -1,0 +1,6 @@
+# Les 56 fronts bouchonnés (aucun appel au backend)
+services:
+  front-skills-exchange:
+    build: ./skills-exchange
+    ports:
+      - "5122:80"
