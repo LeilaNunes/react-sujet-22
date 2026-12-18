@@ -1,53 +1,56 @@
-import { useEffect, useState } from 'react'
-import { mockApi, type ApiError, type ProfileRequest, type SkillDto } from '../mocks/api'
+import { useState } from 'react'
+import type { ProfileRequest } from '../api/types'
+import { errorMessage } from '../api/errors'
+import { useCatalog, useMyProfile, useUpdateProfile } from '../features/mentoring/queries'
+import { Alert, Button, Card, DataTable, Field, Loading, PageContainer, Section, Text } from '../components/ui'
 
 export default function SkillsProfilePage() {
-  const [catalog, setCatalog] = useState<SkillDto[]>([])
-  const [form, setForm] = useState<ProfileRequest | null>(null)
-  const [active, setActive] = useState(0)
-  const [error, setError] = useState<string | null>(null)
+  const catalog = useCatalog()
+  const profile = useMyProfile()
+  const update = useUpdateProfile()
+  const [draft, setDraft] = useState<ProfileRequest | null>(null)
   const [saved, setSaved] = useState(false)
 
-  useEffect(() => {
-    Promise.all([mockApi.listCatalog(), mockApi.myProfile()])
-      .then(([c, p]) => {
-        setCatalog(c)
-        setActive(p.activeLearners)
-        setForm({ offers: p.offers.map((o) => ({ skillId: o.skillId, level: o.level })), wants: p.wants.map((w) => w.id), capacity: p.capacity })
-      })
-      .catch((e: ApiError) => setError(e.message))
-  }, [])
+  const serverForm: ProfileRequest | null = profile.data
+    ? { offers: profile.data.offers.map((o) => ({ skillId: o.skillId, level: o.level })), wants: profile.data.wants.map((w) => w.id), capacity: profile.data.capacity }
+    : null
+  const form = draft ?? serverForm
+  const active = profile.data?.activeLearners ?? 0
+  const error = update.error ?? catalog.error ?? profile.error
 
   async function save() {
     if (!form) return
-    setError(null)
     setSaved(false)
     try {
-      const p = await mockApi.updateProfile(form)
-      setActive(p.activeLearners)
+      await update.mutateAsync(form)
+      setDraft(null)
       setSaved(true)
-    } catch (e) {
-      const err = e as ApiError
-      setError(err.fields ? Object.values(err.fields).join(' · ') : err.message)
+    } catch {
+      return
     }
   }
 
-  if (!form) return error ? <div className="alert alert--error">{error}</div> : <div className="loading">Chargement…</div>
+  function edit(next: ProfileRequest) {
+    setSaved(false)
+    setDraft(next)
+  }
+
+  if (!form) return error ? <Alert variant="error">{errorMessage(error)}</Alert> : <Loading />
 
   const offer = (id: string) => form.offers.find((o) => o.skillId === id)
 
   return (
-    <div className="narrow-page">
+    <PageContainer narrow>
       <h1>Mon profil</h1>
-      {saved && <div className="alert alert--success">Profil enregistré.</div>}
-      {error && <div className="alert alert--error">{error}</div>}
-      <div className="card">
-        <table className="table">
+      {saved && <Alert variant="success">Profil enregistré.</Alert>}
+      {error && <Alert variant="error">{errorMessage(error)}</Alert>}
+      <Card>
+        <DataTable>
           <thead>
             <tr><th>Compétence</th><th>J'enseigne</th><th>Je veux apprendre</th></tr>
           </thead>
           <tbody>
-            {catalog.map((s) => (
+            {(catalog.data ?? []).map((s) => (
               <tr key={s.id}>
                 <td>{s.name}</td>
                 <td>
@@ -56,7 +59,7 @@ export default function SkillsProfilePage() {
                     onChange={(e) => {
                       const level = Number(e.target.value)
                       const others = form.offers.filter((o) => o.skillId !== s.id)
-                      setForm({ ...form, offers: level ? [...others, { skillId: s.id, level }] : others })
+                      edit({ ...form, offers: level ? [...others, { skillId: s.id, level }] : others })
                     }}
                   >
                     <option value={0}>—</option>
@@ -65,21 +68,22 @@ export default function SkillsProfilePage() {
                   </select>
                 </td>
                 <td>
-                  <input type="checkbox" aria-label={`Apprendre ${s.name}`} checked={form.wants.includes(s.id)} onChange={(e) => setForm({ ...form, wants: e.target.checked ? [...form.wants, s.id] : form.wants.filter((w) => w !== s.id) })} />
+                  <input type="checkbox" aria-label={`Apprendre ${s.name}`} checked={form.wants.includes(s.id)} onChange={(e) => edit({ ...form, wants: e.target.checked ? [...form.wants, s.id] : form.wants.filter((w) => w !== s.id) })} />
                 </td>
               </tr>
             ))}
           </tbody>
-        </table>
-      </div>
-      <div className="card section row row--between">
-        <label className="field field--inline">
-          Capacité (apprenants simultanés)
-          <input type="number" min={Math.max(1, active)} max={5} value={form.capacity} onChange={(e) => setForm({ ...form, capacity: Number(e.target.value) })} />
-        </label>
-        <span className="muted small">{active} apprenant(s) actif(s)</span>
-        <button className="btn btn--primary" onClick={save}>Enregistrer</button>
-      </div>
-    </div>
+        </DataTable>
+      </Card>
+      <Section>
+        <Card layout="between">
+          <Field label="Capacité (apprenants simultanés)" inline>
+            <input type="number" min={Math.max(1, active)} max={5} value={form.capacity} onChange={(e) => edit({ ...form, capacity: Number(e.target.value) })} />
+          </Field>
+          <Text muted small>{active} apprenant(s) actif(s)</Text>
+          <Button variant="primary" loading={update.isPending} onClick={save}>Enregistrer</Button>
+        </Card>
+      </Section>
+    </PageContainer>
   )
 }

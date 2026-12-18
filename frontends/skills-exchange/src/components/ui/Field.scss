@@ -1,0 +1,28 @@
+@use '../../styles/_tokens' as *;
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+
+  > span { font-size: 0.85rem; font-weight: 500; color: $text-muted; }
+  input,
+  select,
+  textarea {
+    padding: $space-2 $space-3;
+    border: 1px solid $border;
+    border-radius: $radius-small;
+    background: $surface;
+    width: 100%;
+    &:focus { outline: 2px solid $accent-soft; border-color: $accent; }
+  }
+  textarea { min-height: 90px; resize: vertical; }
+  &__error { color: $danger; font-size: 0.8rem; }
+  &__hint { color: $text-muted; font-size: 0.8rem; }
+  &--inline {
+    flex-direction: row;
+    align-items: center;
+    gap: $space-2;
+    input { width: auto; }
+  }
+}

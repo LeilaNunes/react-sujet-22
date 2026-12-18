@@ -1,0 +1,250 @@
+@use '../../styles/tokens' as *;
+
+.page-container {
+  &--narrow {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+}
+
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: $space-4;
+  margin-bottom: $space-5;
+  flex-wrap: wrap;
+
+  p {
+    color: $text-muted;
+    margin-top: $space-1;
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    flex-wrap: wrap;
+  }
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+
+  &--small {
+    gap: $space-2;
+  }
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  flex-wrap: wrap;
+
+  &--between { justify-content: space-between; }
+  &--end { justify-content: flex-end; }
+}
+
+.grid {
+  display: grid;
+  gap: $space-4;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+
+  &--2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    @media (max-width: 720px) {
+      grid-template-columns: 1fr;
+    }
+  }
+}
+
+.toolbar {
+  display: flex;
+  gap: $space-3;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin-bottom: $space-5;
+
+  .field { min-width: 160px; }
+}
+
+.section {
+  margin-top: $space-6;
+
+  > h2 { margin-bottom: $space-3; }
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $space-4;
+
+  &__full { grid-column: 1 / -1; }
+
+  @media (max-width: 720px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.table-wrap { overflow-x: auto; }
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  background: $surface;
+
+  th,
+  td {
+    text-align: left;
+    padding: $space-3;
+    border-bottom: 1px solid $border;
+    vertical-align: middle;
+  }
+
+  th {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: $text-muted;
+    font-weight: 600;
+  }
+
+  tr:last-child td { border-bottom: none; }
+
+  &--compact {
+    font-size: 0.85rem;
+
+    th,
+    td { padding: $space-2; }
+  }
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: $space-3;
+  margin-top: $space-5;
+  color: $text-muted;
+  font-size: 0.9rem;
+}
+
+.text {
+  &--muted { color: $text-muted; }
+  &--small { font-size: 0.85rem; }
+  &--strong { font-weight: 600; }
+  &--nowrap { white-space: nowrap; }
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: $space-4;
+  margin-bottom: $space-5;
+}
+
+.kpi {
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: $radius;
+  box-shadow: $shadow;
+  padding: $space-4;
+
+  &__value {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: $accent-dark;
+  }
+
+  &__label {
+    color: $text-muted;
+    font-size: 0.85rem;
+  }
+}
+
+.stat-row {
+  display: grid;
+  grid-template-columns: 150px 1fr 40px;
+  gap: $space-3;
+  align-items: center;
+
+  > strong {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+.stat-row progress {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  width: 100%;
+  height: 8px;
+  border: none;
+  border-radius: 999px;
+  background: $bg;
+  color: $accent;
+  overflow: hidden;
+
+  &::-webkit-progress-bar { background: $bg; border-radius: 999px; }
+  &::-webkit-progress-value { background: $accent; border-radius: 999px; transition: width 0.3s; }
+  &::-moz-progress-bar { background: $accent; border-radius: 999px; }
+}
+
+.login-container {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: $space-5;
+  background: linear-gradient(160deg, $accent-soft, $bg 60%);
+}
+
+.login-panel {
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: $radius;
+  box-shadow: $shadow;
+  padding: $space-5;
+}
+
+.login-title { color: $accent; }
+
+.login-demo {
+  border-top: 1px solid $border;
+  padding-top: $space-4;
+
+  h2 {
+    font-size: 0.95rem;
+    margin-bottom: $space-2;
+  }
+
+  .table { margin-bottom: $space-2; }
+}
+
+.session-list {
+  margin: 0;
+  padding-left: $space-4;
+  font-size: 0.9rem;
+}
+
+.duration-input {
+  display: inline-flex;
+  width: 90px;
+
+  input { width: 100%; }
+}
+
+.skill-level { color: $accent; letter-spacing: 1px; }
+
+.card--ended { opacity: 0.6; }

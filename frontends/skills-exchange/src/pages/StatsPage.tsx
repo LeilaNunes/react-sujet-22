@@ -1,46 +1,36 @@
-import { useEffect, useState } from 'react'
-import { mockApi, type ApiError, type StatsDto } from '../mocks/api'
+import { errorMessage } from '../api/errors'
+import { useStats } from '../features/mentoring/queries'
+import { Alert, Card, Grid, Kpi, KpiGrid, Loading, PageHeader, StatBar, Text } from '../components/ui'
 
 export default function StatsPage() {
-  const [stats, setStats] = useState<StatsDto | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const { data: stats, error } = useStats()
 
-  useEffect(() => {
-    mockApi.stats().then(setStats).catch((e: ApiError) => setError(e.message))
-  }, [])
-
-  if (error) return <div className="alert alert--error">{error}</div>
-  if (!stats) return <div className="loading">Chargement…</div>
+  if (error) return <Alert variant="error">{errorMessage(error)}</Alert>
+  if (!stats) return <Loading />
 
   const block = (title: string, data: Record<string, number>) => {
     const max = Math.max(1, ...Object.values(data))
     return (
-      <div className="card stack stack--small">
+      <Card layout="stackSmall">
         <h2>{title}</h2>
-        {Object.entries(data).map(([k, v]) => (
-          <div key={k} className="stat-row">
-            <span>{k}</span>
-            <progress className="progress" value={v} max={max} />
-            <strong className="num">{v}</strong>
-          </div>
+        {Object.entries(data).map(([label, value]) => (
+          <StatBar key={label} label={label} value={value} max={max} />
         ))}
-        {Object.keys(data).length === 0 && <p className="muted">Pas encore de données.</p>}
-      </div>
+        {Object.keys(data).length === 0 && <Text as="p" muted>Pas encore de données.</Text>}
+      </Card>
     )
   }
 
   return (
     <div>
-      <div className="page-header">
-        <h1>Statistiques</h1>
-      </div>
-      <div className="kpis">
-        <div className="kpi"><div className="kpi__value">{stats.activePairs}</div><div className="kpi__label">Binômes actifs</div></div>
-      </div>
-      <div className="grid grid--2">
+      <PageHeader title="Statistiques" />
+      <KpiGrid>
+        <Kpi label="Binômes actifs" value={stats.activePairs} />
+      </KpiGrid>
+      <Grid columns={2}>
         {block('Compétences les plus demandées', stats.mostWantedSkills)}
         {block('Mentors les plus sollicités', stats.mostSolicitedMentors)}
-      </div>
+      </Grid>
     </div>
   )
 }

@@ -1,5 +1,6 @@
 // Données de démonstration, chargées en mémoire au démarrage de l'application.
-import type { Role } from './api'
+import type { Role } from '../api/types'
+import { getDemoAccounts } from '../api/demoAccounts'
 
 export interface MockUser {
   id: string
@@ -9,14 +10,18 @@ export interface MockUser {
   role: Role
   enabled: boolean
   note?: string
+  createdAt?: string
+  updatedAt?: string
 }
 
+const [demoAdmin, demoMona, demoMax, demoAlice, demoBob] = getDemoAccounts()
+
 export const users: MockUser[] = [
-  { id: 'u-admin', email: 'admin@example.com', password: 'admin123', displayName: 'Admin Démo', role: 'ADMIN', enabled: true },
-  { id: 'u-mona', email: 'mona@example.com', password: 'mona123', displayName: 'Mona Mentor', role: 'USER', enabled: true, note: 'experte React (1 place restante)' },
-  { id: 'u-max', email: 'max@example.com', password: 'max123', displayName: 'Max Martin', role: 'USER', enabled: true, note: 'mentor SQL et Java' },
-  { id: 'u-alice', email: 'alice@example.com', password: 'alice123', displayName: 'Alice Martin', role: 'USER', enabled: true, note: 'apprend React avec Mona' },
-  { id: 'u-bob', email: 'bob@example.com', password: 'bob123', displayName: 'Bob Durand', role: 'USER', enabled: true, note: 'cherche un mentor' },
+  { id: 'u-admin', ...demoAdmin, enabled: true },
+  { id: 'u-mona', ...demoMona, enabled: true },
+  { id: 'u-max', ...demoMax, enabled: true },
+  { id: 'u-alice', ...demoAlice, enabled: true },
+  { id: 'u-bob', ...demoBob, enabled: true },
 ]
 
 // ---------- Bourse aux compétences ----------

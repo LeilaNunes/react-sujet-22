@@ -1,83 +1,64 @@
-import { useEffect, useState } from 'react'
-import { mockApi, type ApiError, type SkillDto, type SuggestionDto } from '../mocks/api'
+import { useState } from 'react'
+import type { SuggestionDto } from '../api/types'
+import { errorMessage } from '../api/errors'
+import { useAskMentor, useCatalog, useMyProfile, useSuggestions } from '../features/mentoring/queries'
+import { Alert, Button, Card, CardMeta, CardTitle, Empty, Field, Loading, PageContainer, PageHeader, Section, SkillLevel, Stack } from '../components/ui'
 
 export default function FindMentorPage() {
-  const [catalog, setCatalog] = useState<SkillDto[]>([])
-  const [skillId, setSkillId] = useState('')
-  const [mentors, setMentors] = useState<SuggestionDto[] | null>(null)
+  const catalog = useCatalog()
+  const profile = useMyProfile()
+  const [chosenSkillId, setChosenSkillId] = useState('')
   const [message, setMessage] = useState('')
   const [notice, setNotice] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    Promise.all([mockApi.listCatalog(), mockApi.myProfile()])
-      .then(([c, p]) => {
-        setCatalog(c)
-        setSkillId(p.wants[0]?.id ?? c[0]?.id ?? '')
-      })
-      .catch((e: ApiError) => setError(e.message))
-  }, [])
+  const skillId = chosenSkillId || profile.data?.wants[0]?.id || catalog.data?.[0]?.id || ''
+  const mentors = useSuggestions(skillId)
+  const ask = useAskMentor()
+  const error = ask.error ?? catalog.error ?? profile.error ?? mentors.error
 
-  useEffect(() => {
-    if (!skillId) return
-    setMentors(null)
-    mockApi.suggestions(skillId).then(setMentors).catch((e: ApiError) => setError(e.message))
-  }, [skillId])
-
-  async function ask(m: SuggestionDto) {
-    setError(null)
+  async function sendRequest(m: SuggestionDto) {
     setNotice(null)
     try {
-      await mockApi.ask(m.mentorId, skillId, message)
+      await ask.mutateAsync({ mentorId: m.mentorId, skillId, message })
       setNotice(`Demande envoyée à ${m.mentorName}.`)
       setMessage('')
-    } catch (e) {
-      const err = e as ApiError
-      setError(err.fields ? Object.values(err.fields).join(' · ') : err.message)
+    } catch {
+      return
     }
   }
 
   return (
-    <div className="narrow-page">
-      <div className="page-header">
-        <div>
-          <h1>Trouver un mentor</h1>
-          <p>Mentors de niveau confirmé ou expert qui ont encore de la place.</p>
-        </div>
-      </div>
-      <label className="field">
-        <span>Compétence à apprendre</span>
-        <select value={skillId} onChange={(e) => setSkillId(e.target.value)}>
-          {catalog.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+    <PageContainer narrow>
+      <PageHeader title="Trouver un mentor" description="Mentors de niveau confirmé ou expert qui ont encore de la place." />
+      <Field label="Compétence à apprendre">
+        <select value={skillId} onChange={(e) => setChosenSkillId(e.target.value)}>
+          {(catalog.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
-      </label>
-      <label className="field section">
-        <span>Message au mentor (facultatif)</span>
+      </Field>
+      <Field label="Message au mentor (facultatif)" hint="Facultatif, 500 caractères max.">
         <textarea value={message} onChange={(e) => setMessage(e.target.value)} maxLength={500} />
-      </label>
-      {notice && <div className="alert alert--success section">{notice}</div>}
-      {error && <div className="alert alert--error section">{error}</div>}
-      <div className="section">
-        {!mentors ? (
-          <div className="loading">Chargement…</div>
-        ) : mentors.length === 0 ? (
-          <div className="empty">Aucun mentor disponible pour cette compétence.</div>
+      </Field>
+      {notice && <Alert variant="success">{notice}</Alert>}
+      {error && <Alert variant="error">{errorMessage(error)}</Alert>}
+      <Section>
+        {!mentors.data ? (
+          mentors.isError ? null : <Loading />
+        ) : mentors.data.length === 0 ? (
+          <Empty message="Aucun mentor disponible pour cette compétence." />
         ) : (
-          <div className="stack">
-            {mentors.map((m) => (
-              <div key={m.mentorId} className="card row row--between">
+          <Stack>
+            {mentors.data.map((m) => (
+              <Card key={m.mentorId} layout="between">
                 <div>
-                  <div className="card__title">{m.mentorName}</div>
-                  <div className="card__meta">
-                    Niveau <span className="level">{'★'.repeat(m.level)}{'☆'.repeat(4 - m.level)}</span> · {m.remainingPlaces} place(s) disponible(s)
-                  </div>
+                  <CardTitle>{m.mentorName}</CardTitle>
+                  <CardMeta>Niveau <SkillLevel>{'★'.repeat(m.level)}{'☆'.repeat(4 - m.level)}</SkillLevel> · {m.remainingPlaces} place(s) disponible(s)</CardMeta>
                 </div>
-                <button className="btn btn--primary btn--small" onClick={() => ask(m)}>Demander</button>
-              </div>
+                <Button variant="primary" size="small" loading={ask.isPending && ask.variables?.mentorId === m.mentorId} onClick={() => sendRequest(m)}>Demander</Button>
+              </Card>
             ))}
-          </div>
+          </Stack>
         )}
-      </div>
-    </div>
+      </Section>
+    </PageContainer>
   )
 }

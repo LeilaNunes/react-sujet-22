@@ -1,0 +1,17 @@
+@use '../../styles/_tokens' as *;
+
+.card {
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: $radius;
+  box-shadow: $shadow;
+  padding: $space-5;
+
+  &--between { display: flex; align-items: center; justify-content: space-between; gap: $space-3; flex-wrap: wrap; }
+  &--stack { display: flex; flex-direction: column; gap: $space-4; }
+  &--stack-small { display: flex; flex-direction: column; gap: $space-2; }
+  &--ended { opacity: 0.6; }
+
+  &__title { font-weight: 600; margin-bottom: $space-2; }
+  &__meta { color: $text-muted; font-size: 0.875rem; }
+}
